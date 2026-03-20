@@ -1,0 +1,120 @@
+
+<!DOCTYPE html>
+<html lang='de'>
+<head>
+<meta charset='UTF-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>Quiz – 20 Fragen • Moderat ausführliche Antworten</title>
+<style>
+ body{font-family:Arial;background:#0b1020;color:#eee;margin:0;padding:20px}
+ h1{margin:4px 0 8px}
+ .card{background:#111827;border:1px solid #444;border-radius:12px;padding:16px;margin-top:14px}
+ .qtitle{font-weight:bold;margin-bottom:10px}
+ .option{background:#1f2937;border:1px solid #555;border-radius:10px;padding:10px;margin:6px 0;cursor:pointer;line-height:1.3}
+ .option.correct{background:#14532d!important;border-color:#22c55e!important}
+ .option.incorrect{background:#7f1d1d!important;border-color:#ef4444!important}
+ .explain{margin-top:12px;padding:10px;border-left:3px solid #777;background:#1a2333;border-radius:6px}
+ .explain.ok{border-color:#22c55e}
+ .explain.bad{border-color:#ef4444}
+ button{padding:10px 16px;border-radius:10px;background:#2563eb;color:white;border:none;font-weight:bold;cursor:pointer;margin-top:14px}
+ button:disabled{opacity:.5;cursor:not-allowed}
+ .badge{padding:4px 10px;border-radius:999px;margin-left:8px;font-weight:bold}
+ .pass{background:rgba(34,197,94,.2);color:#86efac;border:1px solid rgba(34,197,94,.5)}
+ .fail{background:rgba(239,68,68,.2);color:#fecaca;border:1px solid rgba(239,68,68,.5)}
+</style>
+</head>
+<body>
+<h1>Selbsttest – 20 Fragen</h1>
+<p>• 4 moderat ausführliche Antwortmöglichkeiten • Sofort‑Feedback • Weiter‑Button • Bestanden ab 16/20</p>
+
+<div id='scorebox'>Zwischenstand: 0/20</div>
+<div id='progress'>Frage 1/20</div>
+<div id='stage' class='card'></div>
+<button id='nextBtn' disabled>Weiter</button>
+<div id='result'></div>
+<canvas id='confettiCanvas'></canvas>
+
+<script>
+const PASS = 16;
+const questions = [
+ {q:"Welche Abgabe ist nicht zweckgebunden?",opts:["Gebühren werden für konkrete Leistungen verlangt.","Beiträge dienen der Finanzierung möglicher Vorteile.","Steuern sind ohne Zweckbindung und ohne Gegenleistung.","Sonderabgaben sind immer zweckgebunden."],correct:2,exp:"Steuern sind grundsätzlich nicht zweckgebunden, anders als Gebühren/Beiträge/Sonderabgaben."},
+ {q:"Was kennzeichnet eine Gebühr?",opts:["Sie wird ohne individuellen Bezug erhoben.","Sie entsteht bei einer konkreten Amtshandlung oder Nutzung.","Sie ist eine Abgabe an eine bestimmte Berufsgruppe.","Sie entsteht pauschal für Infrastrukturmaßnahmen."],correct:1,exp:"Gebühren fallen an, wenn eine konkrete, individuell zurechenbare Leistung erbracht wird."},
+ {q:"Was beschreibt einen Beitrag?",opts:["Zahlung nur bei tatsächlicher Nutzung.","Zahlung ohne Bezug zu Vorteilen.","Zahlung für die Möglichkeit einer Nutzung.","Zahlung als Verwarnung."],correct:2,exp:"Beiträge knüpfen an den potenziellen Vorteil einer Einrichtung an."},
+ {q:"Was ist eine Sonderabgabe?",opts:["Eine Steuer ohne Zweckbindung.","Eine Abgabe für eine klar begrenzte Gruppe mit besonderem Sachzusammenhang.","Eine übliche Verwaltungsgebühr.","Eine rein kommunale Aufwandsteuer."],correct:1,exp:"Sonderabgaben belasten spezifische Gruppen zweckgebunden."},
+ {q:"Welche Option ist eine Gebühr?",opts:["Einkommensteuer.","Gebühr für die Abfallentsorgung.","Gewerbesteuer.","Grunderwerbsteuer."],correct:1,exp:"Die Abfallgebühr ist eine typische Benutzungsgebühr."},
+ {q:"Welche Option ist ein Beitrag?",opts:["Erschließungsbeitrag für Grundstücke.","Grundsteuer.","Tabaksteuer.","Ausweisgebühr."],correct:0,exp:"Erschließungsbeiträge knüpfen an den Vorteil der Erschließung an."},
+ {q:"Welche Option ist eine Sonderabgabe?",opts:["Landwirtschaftliche Absatzförderungsabgabe.","Grundsteuer.","Umsatzsteuer.","Verwaltungsgebühr."],correct:0,exp:"Branchenspezifische Umlagen sind typische Sonderabgaben."},
+ {q:"Welche Einnahme gehört zu den Erwerbseinkünften?",opts:["Lohnsteuer.","Gebühren.","Gewinne staatlicher Unternehmen.","Beiträge."],correct:2,exp:"Erwerbseinkünfte stammen z.\u202FB. aus Beteiligungen staatlicher Unternehmen."},
+ {q:"Welche ist keine Einnahmeart?",opts:["Gebühren.","Beiträge.","Wettsteuer als Kategorie.","Kredite."],correct:2,exp:"Wettsteuer ist keine Kategorie, sondern nur eine einzelne Steuerart."},
+ {q:"Wie heißen die Systeme der Steuerverteilung?",opts:["Einheit und Mischsystem.","Trenn- und Verbundsystem.","Alt- und Neusystem.","Bund- und Gemeindesystem."],correct:1,exp:"Deutschland unterscheidet eigene Steuern und Gemeinschaftsteuern."},
+ {q:"Welche ist eine Gemeindesteuer?",opts:["Einkommensteuer.","Gewerbesteuer.","Körperschaftsteuer.","Energiesteuer."],correct:1,exp:"Die Gewerbesteuer ist eine zentrale Gemeindesteuer."},
+ {q:"Welche ist eine Gemeinschaftsteuer?",opts:["Tabaksteuer.","Grunderwerbsteuer.","Einkommensteuer.","Hundesteuer."],correct:2,exp:"ESt, KSt und USt sind Gemeinschaftsteuern."},
+ {q:"Wem gehört der Solidaritätszuschlag?",opts:["Nur dem Bund.","Den Ländern.","Den Gemeinden.","Der EU."],correct:0,exp:"Der Soli ist eine Ergänzungsabgabe des Bundes."},
+ {q:"Wem gehört die Vermögensteuer?",opts:["Bund.","Länder.","Gemeinden.","EU."],correct:1,exp:"Die Vermögensteuer ist eine Ländersteuer (derzeit ausgesetzt)."},
+ {q:"Wer erhält Einkommensteuer?",opts:["Nur der Bund.","Nur die Länder.","Bund, Länder, Gemeinden.","Nur Gemeinden."],correct:2,exp:"Einkommensteuer ist Gemeinschaftsteuer."},
+ {q:"Welche Artikel regeln die Steuerverteilung?",opts:["Art. 1–10 GG.","Art. 105/106 GG.","Art. 20–25 GG.","Art. 50/51 GG."],correct:1,exp:"Art. 105/106 GG regeln Steuerkompetenz und Ertragshoheit."},
+ {q:"Was ist eine Ergänzungsabgabe?",opts:["Eine Kommunalabgabe.","Zusätzliche Bundesabgabe auf Gemeinschaftsteuern.","EU-Abgabe.","Länderumlage."],correct:1,exp:"Der Bund kann Ergänzungsabgaben erheben (z.\u202FB. Soli)."},
+ {q:"Zu welcher Kategorie gehört die Körperschaftsteuer?",opts:["Gemeindesteuer.","Ländersteuer.","Bundessteuer.","Gemeinschaftsteuer."],correct:3,exp:"Die Körperschaftsteuer wird zwischen Bund und Ländern geteilt."},
+ {q:"Welche Aufgabe ist eine kommunale Pflichtaufgabe?",opts:["Theaterbetrieb.","Sportförderung.","Gefahrenabwehr.","Tourismusförderung."],correct:2,exp:"Gefahrenabwehr gehört zur Daseinsvorsorge (Pflicht)."},
+ {q:"Welche Ebene ist bürgernächste Ebene?",opts:["Bund.","Länder.","Gemeinden.","EU."],correct:2,exp:"Kommunen stehen in direktem Kontakt zum Bürger."}
+];
+
+let index=0, score=0;
+const stage=document.getElementById('stage');
+const nextBtn=document.getElementById('nextBtn');
+
+function renderQ(){
+ const q=questions[index];
+ stage.innerHTML='';
+ document.getElementById('progress').textContent=`Frage ${index+1}/20`;
+ const title=document.createElement('div'); title.className='qtitle'; title.textContent=q.q;
+ stage.appendChild(title);
+ const opts=document.createElement('div');
+ q.opts.forEach((t,i)=>{
+   const o=document.createElement('div'); o.className='option'; o.textContent=t;
+   o.onclick=()=>select(i,o);
+   opts.appendChild(o);
+ });
+ stage.appendChild(opts);
+ const ex=document.createElement('div'); ex.className='explain'; ex.id='ex'; ex.style.display='none';
+ stage.appendChild(ex);
+ nextBtn.disabled=true;
+}
+
+function select(i,el){
+ if(el.parentElement.classList.contains('done')) return;
+ const q=questions[index];
+ const correct=i===q.correct;
+ el.classList.add(correct?'correct':'incorrect');
+ if(correct) score++;
+ document.getElementById('scorebox').textContent=`Zwischenstand: ${score}/20`;
+ stage.querySelectorAll('.option').forEach(o=>o.style.pointerEvents='none');
+ const ex=document.getElementById('ex');
+ ex.style.display='block'; ex.textContent=(correct?'\u2713 Richtig. ':'\u2717 Falsch. ')+q.exp;
+ ex.classList.add(correct?'ok':'bad');
+ nextBtn.disabled=false;
+}
+
+nextBtn.onclick=function(){
+ if(index===19){
+   const passed=score>=PASS;
+   document.getElementById('result').innerHTML=`Ergebnis: <b>${score}/20</b> `+(passed?`<span class='badge pass'>Bestanden</span>`:`<span class='badge fail'>Nicht bestanden</span>`);
+   if(passed) launchConfetti();
+   nextBtn.disabled=true;
+ } else {
+   index++;
+   renderQ();
+ }
+};
+
+function launchConfetti(){
+ if(typeof confetti==='undefined') return;
+ const duration=2000; const end=Date.now()+duration;
+ (function frame(){ confetti({particleCount:10,spread:70,origin:{y:0.6}}); if(Date.now()<end) requestAnimationFrame(frame);}());
+}
+
+renderQ();
+</script>
+<script src='https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js'></script>
+</body>
+</html>
